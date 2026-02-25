@@ -1,11 +1,14 @@
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
-import { getHistory, setSelectedResultId } from "../lib/storage";
+import { getHistoryState, setSelectedResultId } from "../lib/storage";
 
 export default function ResourcesPage() {
   const navigate = useNavigate();
-  const history = useMemo(() => getHistory(), []);
+  const { history, hasCorrupted } = useMemo(() => {
+    const state = getHistoryState();
+    return { history: state.entries, hasCorrupted: state.hasCorrupted };
+  }, []);
 
   const openResult = (id) => {
     setSelectedResultId(id);
@@ -14,6 +17,11 @@ export default function ResourcesPage() {
 
   return (
     <section className="space-y-6">
+      {hasCorrupted ? (
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-700">
+          One saved entry couldn't be loaded. Create a new analysis.
+        </p>
+      ) : null}
       <Card>
         <CardHeader>
           <CardTitle>History</CardTitle>
@@ -36,7 +44,7 @@ export default function ResourcesPage() {
                   </div>
                   <div className="flex items-center gap-4">
                     <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-primary">
-                      Score: {entry.readinessScore}
+                      Score: {entry.finalScore}
                     </span>
                     <button
                       type="button"

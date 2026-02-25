@@ -1,39 +1,63 @@
+import { normalizeHistoryEntry } from "./entrySchema";
+
 const HISTORY_KEY = "placement_history_v1";
 const SELECTED_ID_KEY = "placement_selected_result_id_v1";
 
-function readJSON(key, fallback) {
+function readHistoryRaw() {
   try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : fallback;
+    const raw = localStorage.getItem(HISTORY_KEY);
+    if (!raw) return { ok: true, value: [] };
+    return { ok: true, value: JSON.parse(raw) };
   } catch {
-    return fallback;
+    return { ok: false, value: [] };
   }
 }
 
-function writeJSON(key, value) {
-  localStorage.setItem(key, JSON.stringify(value));
+function writeHistory(entries) {
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(entries));
+}
+
+export function getHistoryState() {
+  const parsed = readHistoryRaw();
+  if (!parsed.ok) return { entries: [], hasCorrupted: true };
+  if (!Array.isArray(parsed.value)) return { entries: [], hasCorrupted: true };
+
+  let hasCorrupted = false;
+  const entries = parsed.value
+    .map((entry) => {
+      const normalized = normalizeHistoryEntry(entry);
+      if (!normalized) hasCorrupted = true;
+      return normalized;
+    })
+    .filter(Boolean);
+
+  return { entries, hasCorrupted };
 }
 
 export function getHistory() {
-  return readJSON(HISTORY_KEY, []);
+  return getHistoryState().entries;
 }
 
 export function saveHistoryEntry(entry) {
-  const current = getHistory();
-  const updated = [entry, ...current];
-  writeJSON(HISTORY_KEY, updated);
-  setSelectedResultId(entry.id);
+  const normalized = normalizeHistoryEntry(entry);
+  if (!normalized) return false;
+  const { entries } = getHistoryState();
+  const updated = [normalized, ...entries];
+  writeHistory(updated);
+  setSelectedResultId(normalized.id);
+  return true;
 }
 
 export function updateHistoryEntry(id, updater) {
-  const current = getHistory();
+  const { entries } = getHistoryState();
   let changed = false;
-  const updated = current.map((entry) => {
+  const updated = entries.map((entry) => {
     if (entry.id !== id) return entry;
     changed = true;
-    return typeof updater === "function" ? updater(entry) : { ...entry, ...updater };
+    const next = typeof updater === "function" ? updater(entry) : { ...entry, ...updater };
+    return normalizeHistoryEntry(next) || entry;
   });
-  if (changed) writeJSON(HISTORY_KEY, updated);
+  if (changed) writeHistory(updated);
   return changed;
 }
 
@@ -46,8 +70,7 @@ export function getSelectedResultId() {
 }
 
 export function getResultById(id) {
-  const all = getHistory();
-  return all.find((item) => item.id === id) || null;
+  return getHistory().find((item) => item.id === id) || null;
 }
 
 export function getLatestResult() {

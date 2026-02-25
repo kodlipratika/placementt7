@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
 import { runAnalysis } from "../lib/analysis";
 import { saveHistoryEntry } from "../lib/storage";
+import { createAnalysisEntry } from "../lib/entrySchema";
 
 function makeId() {
   return `analysis_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -14,30 +15,31 @@ export default function PracticePage() {
   const [role, setRole] = useState("");
   const [jdText, setJdText] = useState("");
   const [error, setError] = useState("");
+  const [warning, setWarning] = useState("");
 
   const handleAnalyze = () => {
-    if (!jdText.trim()) {
+    const trimmedJD = jdText.trim();
+    if (!trimmedJD) {
       setError("Please paste a job description to analyze.");
       return;
     }
 
+    if (trimmedJD.length < 200) {
+      setWarning("This JD is too short to analyze deeply. Paste full JD for better output.");
+    } else {
+      setWarning("");
+    }
+
     setError("");
     const analysis = runAnalysis({ company, role, jdText });
-
-    const entry = {
+    const entry = createAnalysisEntry({
       id: makeId(),
       createdAt: new Date().toISOString(),
-      company: company.trim(),
-      role: role.trim(),
+      company,
+      role,
       jdText,
-      extractedSkills: analysis.extractedSkills,
-      plan: analysis.plan,
-      checklist: analysis.checklist,
-      questions: analysis.questions,
-      readinessScore: analysis.readinessScore,
-      companyIntel: analysis.companyIntel,
-      roundMapping: analysis.roundMapping
-    };
+      analysis
+    });
 
     saveHistoryEntry(entry);
     navigate("/results");
@@ -83,6 +85,7 @@ export default function PracticePage() {
           </label>
 
           {error ? <p className="text-sm text-red-700">{error}</p> : null}
+          {warning ? <p className="text-sm text-amber-700">{warning}</p> : null}
 
           <button
             type="button"

@@ -42,30 +42,37 @@ function buildHiringFocus(sizeCategory) {
   return "Practical problem solving, stack depth, and ability to ship features with ownership.";
 }
 
-export function generateRoundMapping({ sizeCategory, detectedSkills }) {
+export function generateRoundMapping({ sizeCategory, detectedSkills, extractedSkills }) {
   const skills = new Set(detectedSkills || []);
   const hasDSA = skills.has("DSA");
   const hasWeb = ["React", "Next.js", "Node.js", "Express"].some((skill) => skills.has(skill));
+  const focusWeb = (extractedSkills?.web || []).slice(0, 3);
+  const focusCore = (extractedSkills?.coreCS || []).slice(0, 3);
+  const focusData = (extractedSkills?.data || []).slice(0, 2);
 
   if (sizeCategory === "Enterprise") {
     return [
       {
-        round: "Round 1: Online Test (DSA + Aptitude)",
-        why: hasDSA
+        roundTitle: "Round 1: Online Test (DSA + Aptitude)",
+        focusAreas: hasDSA ? ["DSA", "Aptitude"] : ["Aptitude", "Coding basics"],
+        whyItMatters: hasDSA
           ? "Screens problem-solving speed and accuracy on structured coding tasks."
           : "Establishes baseline aptitude and coding fundamentals at scale."
       },
       {
-        round: `Round 2: Technical (${hasDSA ? "DSA + Core CS" : "Core CS + Fundamentals"})`,
-        why: "Validates depth in algorithms, systems understanding, and communication under pressure."
+        roundTitle: `Round 2: Technical (${hasDSA ? "DSA + Core CS" : "Core CS + Fundamentals"})`,
+        focusAreas: [...(hasDSA ? ["DSA"] : []), ...focusCore, ...focusData].slice(0, 4),
+        whyItMatters: "Validates depth in algorithms, systems understanding, and communication under pressure."
       },
       {
-        round: "Round 3: Tech + Projects",
-        why: "Checks how your project decisions translate into production-ready engineering judgment."
+        roundTitle: "Round 3: Tech + Projects",
+        focusAreas: focusWeb.length ? focusWeb : ["Projects", "Implementation depth"],
+        whyItMatters: "Checks how your project decisions translate into production-ready engineering judgment."
       },
       {
-        round: "Round 4: HR",
-        why: "Confirms role alignment, motivation, and long-term team fit."
+        roundTitle: "Round 4: HR",
+        focusAreas: ["Communication", "Role alignment"],
+        whyItMatters: "Confirms role alignment, motivation, and long-term team fit."
       }
     ];
   }
@@ -73,42 +80,48 @@ export function generateRoundMapping({ sizeCategory, detectedSkills }) {
   if (sizeCategory === "Startup") {
     return [
       {
-        round: `Round 1: ${hasWeb ? "Practical Coding" : "Problem Solving Coding"}`,
-        why: "Measures execution ability on realistic feature or debugging scenarios."
+        roundTitle: `Round 1: ${hasWeb ? "Practical coding" : "Problem solving coding"}`,
+        focusAreas: hasWeb ? focusWeb : ["Coding basics", "Problem solving"],
+        whyItMatters: "Measures execution ability on realistic feature or debugging scenarios."
       },
       {
-        round: `Round 2: ${hasWeb ? "System Discussion" : "Technical Deep Dive"}`,
-        why: "Evaluates architecture choices, tradeoffs, and ownership in ambiguous situations."
+        roundTitle: `Round 2: ${hasWeb ? "System discussion" : "Technical deep dive"}`,
+        focusAreas: hasWeb ? ["Architecture", "APIs", "Tradeoffs"] : [...focusCore, ...focusData].slice(0, 3),
+        whyItMatters: "Evaluates architecture choices, tradeoffs, and ownership in ambiguous situations."
       },
       {
-        round: "Round 3: Culture Fit",
-        why: "Assesses collaboration style, initiative, and adaptability in fast-moving teams."
+        roundTitle: "Round 3: Culture fit",
+        focusAreas: ["Ownership", "Communication", "Adaptability"],
+        whyItMatters: "Assesses collaboration style, initiative, and adaptability in fast-moving teams."
       }
     ];
   }
 
   return [
     {
-      round: "Round 1: Online Assessment",
-      why: "Establishes consistent baseline across aptitude and coding fundamentals."
+      roundTitle: "Round 1: Online assessment",
+      focusAreas: ["Aptitude", "Coding fundamentals"],
+      whyItMatters: "Establishes consistent baseline across aptitude and coding fundamentals."
     },
     {
-      round: "Round 2: Technical Interview",
-      why: "Validates technical depth and practical implementation thinking."
+      roundTitle: "Round 2: Technical interview",
+      focusAreas: [...focusCore, ...focusWeb].slice(0, 4),
+      whyItMatters: "Validates technical depth and practical implementation thinking."
     },
     {
-      round: "Round 3: Project and Behavioral",
-      why: "Evaluates ownership, communication, and role readiness."
+      roundTitle: "Round 3: Project and behavioral",
+      focusAreas: ["Projects", "Communication", "Execution"],
+      whyItMatters: "Evaluates ownership, communication, and role readiness."
     }
   ];
 }
 
-export function buildCompanyIntel({ company, jdText, detectedSkills }) {
+export function buildCompanyIntel({ company, jdText, detectedSkills, extractedSkills }) {
   const companyName = (company || "").trim();
   const sizeCategory = getCompanySizeCategory(companyName);
   const industry = inferIndustry(companyName, jdText);
   const hiringFocus = buildHiringFocus(sizeCategory);
-  const roundMapping = generateRoundMapping({ sizeCategory, detectedSkills });
+  const roundMapping = generateRoundMapping({ sizeCategory, detectedSkills, extractedSkills });
 
   return {
     companyName,
